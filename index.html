@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RootLab — Numerical Methods Studio</title>
+<style>
+:root{
+  --bg:#eef2f7;
+  --surface:rgba(255,255,255,0.82);
+  --surface-solid:#ffffff;
+  --ink:#141b24;
+  --muted:#5a687a;
+  --line:rgba(20,27,36,0.12);
+  --brand:#0f766e;
+  --brand-hover:#115e59;
+  --accent:#d97706;
+  --danger:#dc2626;
+  --ok:#0d9488;
+  --shadow:0 10px 30px rgba(15,23,42,0.06);
+  color-scheme:light;
+}
+[data-theme="dark"]{
+  --bg:#0d131a;
+  --surface:rgba(22,31,43,0.84);
+  --surface-solid:#161f2b;
+  --ink:#edf2f7;
+  --muted:#94a3b8;
+  --line:rgba(255,255,255,0.11);
+  --brand:#2dd4bf;
+  --brand-hover:#14b8a6;
+  --accent:#fbbf24;
+  --danger:#f87171;
+  --ok:#2dd4bf;
+  --shadow:0 12px 32px rgba(0,0,0,0.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  min-height:100dvh;
+  background:radial-gradient(circle at 12% 8%, rgba(15,118,110,0.12), transparent 42%),
+             radial-gradient(circle at 88% 18%, rgba(217,119,6,0.10), transparent 40%),
+             var(--bg);
+  color:var(--ink);
+  font:15px/1.55 "Inter",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 16px 48px}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.title{margin:0;font-size:24px;letter-spacing:-0.02em;font-weight:700}
+.desc{margin:4px 0 0;color:var(--muted);font-size:14px}
+.theme-btn{
+  border:1px solid var(--line);
+  background:var(--surface);
+  backdrop-filter:blur(10px);
+  color:var(--ink);
+  padding:8px 13px;
+  border-radius:10px;
+  cursor:pointer;
+  font:600 13px/1 inherit;
+  box-shadow:var(--shadow);
+}
+.panel{
+  background:var(--surface);
+  backdrop-filter:blur(12px);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:18px;
+  margin-bottom:16px;
+  box-shadow:var(--shadow);
+}
+.mode-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.mode-btn{
+  border:1px solid var(--line);
+  background:var(--surface-solid);
+  color:var(--ink);
+  padding:8px 15px;
+  border-radius:10px;
+  cursor:pointer;
+  font:600 13.5px/1.2 inherit;
+  transition:all .15s ease;
+}
+.mode-btn.active{
+  background:var(--brand);
+  border-color:var(--brand);
+  color:#fff;
+}
+[data-theme="dark"] .mode-btn.active{color:#081214}
+.inputs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.span-full{grid-column:1/-1}
+.field-lbl{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.ctrl{
+  width:100%;
+  padding:9px 11px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--surface-solid);
+  color:var(--ink);
+  font:inherit;
+}
+.actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.btn-go{
+  background:var(--brand);
+  color:#fff;
+  border:0;
+  padding:10px 24px;
+  border-radius:10px;
+  font:700 14px/1 inherit;
+  cursor:pointer;
+}
+[data-theme="dark"] .btn-go{color:#071113}
+.btn-go:hover{background:var(--brand-hover)}
+.out-head{font-size:19px;font-weight:700;color:var(--ok)}
+.out-sub{color:var(--muted);font-size:13px;margin-top:2px}
+.out-err{color:var(--danger);font-weight:700}
+.plot{
+  width:100%;
+  height:340px;
+  display:block;
+  margin-top:14px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--surface-solid);
+}
+.grid-scroll{
+  max-height:270px;
+  overflow:auto;
+  margin-top:12px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--surface-solid);
+}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 11px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--surface-solid);font-weight:700}
+code{padding:1px 5px;border-radius:6px;background:rgba(127,127,127,0.12)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <h1 class="title">RootLab — Numerical Methods Studio</h1>
+      <p class="desc">Interactive solver for roots, numerical integration, ODEs, and interpolation. Use <code>^</code> for powers; supported: <code>sin, cos, tan, exp, log, ln, sqrt, abs, pi, e</code>.</p>
+    </div>
+    <button class="theme-btn" id="themeToggle" type="button">Toggle Theme</button>
+  </div>
+
+  <div class="mode-bar" id="modeBar"></div>
+
+  <section class="panel">
+    <div class="inputs-grid" id="dynamicForm"></div>
+    <div class="actions">
+      <button class="btn-go" id="computeBtn" type="button">Run Solver</button>
+    </div>
+  </section>
+
+  <section class="panel" id="resultCard" hidden>
+    <div class="out-head" id="headline"></div>
+    <div class="out-sub" id="subline"></div>
+    <canvas class="plot" id="chartCanvas"></canvas>
+    <div class="grid-scroll"><table id="stepsTable"></table></div>
+  </section>
+</div>
+
+<script>
+const byId = id => document.getElementById(id);
+
+function compileMath(rawExpr, argsList) {
+  const normalized = rawExpr.replace(/\^/g, '**').replace(/\bln\b/g, 'log');
+  try {
+    const body = `
+      const { sin, cos, tan, exp, log, sqrt, abs, pow, PI, E } = Math;
+      const pi = PI, e = E;
+      return (${normalized});
+    `;
+    const fnObj = new Function(argsList, body);
+    fnObj.apply(null, argsList.split(',').map(() => 1));
+    return fnObj;
+  } catch (_) {
+    throw new Error(`Invalid mathematical expression: ${rawExpr}`);
+  }
+}
+
+function readNum(inputId) {
+  const val = parseFloat(byId(inputId).value);
+  if (!Number.isFinite(val)) throw new Error(`Please enter a valid number in ${inputId}.`);
+  return val;
+}
+
+function fmtNum(numVal) {
+  if (!Number.isFinite(numVal)) return 'NaN';
+  if ((Math.abs(numVal) < 1e-4 && numVal !== 0) || Math.abs(numVal) > 1e6) {
+    return numVal.toExponential(5);
+  }
+  return Number(numVal.toFixed(8)).toString();
+}
+
+function centralDeriv(fn, xVal) {
+  const step = 1e-6;
+  return (fn(xVal + step) - fn(xVal - step)) / (2 * step);
+}
+
+const MODULES = {
+  roots: {
+    label: 'Root Solvers',
+    algos: ['Bisection', 'Regula Falsi', 'Newton-Raphson', 'Secant'],
+    schema: modeIdx => [
+      ['expr', 'Function f(x)', 'x^3 - x - 2', true],
+      ...(modeIdx === 2
+        ? [['startX', 'Initial guess x0', '1.5']]
+        : modeIdx === 3
+        ? [['xPrev', 'x0', '1'], ['xCurr', 'x1', '2']]
+        : [['leftA', 'Lower bound a', '1'], ['rightB', 'Upper bound b', '2']]),
+      ['eps', 'Tolerance', '1e-6'],
+      ['maxIter', 'Max iterations', '50']
+    ],
+    solve(modeIdx) {
+      const f = compileMath(byId('expr').value, 'x');
+      const eps = readNum('eps');
+      const maxIter = Math.max(1, Math.round(readNum('maxIter')));
+      const rows = [];
+
+      if (modeIdx < 2) {
+        let a = readNum('leftA'), b = readNum('rightB');
+        let fa = f(a), fb = f(b);
+        if (fa * fb > 0) throw new Error('f(a) and f(b) must have opposite signs.');
+        let mid = a, prevMid = a;
+        for (let iter = 1; iter <= maxIter; iter++) {
+          mid = modeIdx === 0 ? (a + b) / 2 : (a * fb - b * fa) / (fb - fa);
+          const fmid = f(mid);
+          rows.push([iter, fmtNum(a), fmtNum(b), fmtNum(mid), fmtNum(fmid), iter > 1 ? fmtNum(Math.abs(mid - prevMid)) : '-']);
+          if (Math.abs(fmid) < eps || (iter > 1 && Math.abs(mid - prevMid) < eps)) break;
+          if (fa * fmid < 0) { b = mid; fb = fmid; } else { a = mid; fa = fmid; }
+          prevMid = mid;
+        }
+        return { root: mid, rows, headers: ['n', 'a', 'b', 'xr', 'f(xr)', '|Δx|'], f, minX: Math.min(readNum('leftA'), mid), maxX: Math.max(readNum('rightB'), mid) };
+      }
+
+      if (modeIdx === 2) {
+        let curr = readNum('startX');
+        for (let iter = 1; iter <= maxIter; iter++) {
+          const df = centralDeriv(f, curr);
+          if (Math.abs(df) < 1e-14) throw new Error("Derivative is near zero; Newton-Raphson cannot continue.");
+          const next = curr - f(curr) / df;
+          rows.push([iter, fmtNum(curr), fmtNum(f(curr)), fmtNum(next), fmtNum(Math.abs(next - curr))]);
+          const converged = Math.abs(next - curr) < eps;
+          curr = next;
+          if (converged) break;
+        }
+        return { root: curr, rows, headers: ['n', 'xn', 'f(xn)', 'xn+1', '|Δx|'], f, minX: readNum('startX'), maxX: curr };
+      }
+
+      let x0 = readNum('xPrev'), x1 = readNum('xCurr');
+      for (let iter = 1; iter <= maxIter; iter++) {
+        const f0 = f(x0), f1 = f(x1);
+        if (f1 === f0) break;
+        const x2 = x1 - f1 * (x1 - x0) / (f1 - f0);
+        rows.push([iter, fmtNum(x0), fmtNum(x1), fmtNum(x2), fmtNum(f(x2)), fmtNum(Math.abs(x2 - x1))]);
+        const converged = Math.abs(x2 - x1) < eps;
+        x0 = x1; x1 = x2;
+        if (converged) break;
+      }
+      return { root: x1, rows, headers: ['n', 'x0', 'x1', 'x2', 'f(x2)', '|Δx|'], f, minX: Math.min(readNum('xPrev'), readNum('xCurr'), x1), maxX: Math.max(readNum('xPrev'), readNum('xCurr'), x1) };
+    },
+    render(res) {
+      const margin = Math.max(1, (res.maxX - res.minX) * 0.6);
+      paintPlot({ fn: res.f, xMin: res.minX - margin, xMax: res.maxX + margin, markers: [[res.root, 0, 'root']], showZero: true });
+      return [`Root ≈ ${fmtNum(res.root)}`, `f(root) = ${fmtNum(res.f(res.root))} · ${res.rows.length} iterations`];
+    }
+  },
+
+  integrate: {
+    label: 'Numerical Integration',
+    algos: ['Trapezoidal Rule', "Simpson's 1/3 Rule"],
+    schema: () => [
+      ['iExpr', 'Integrand f(x)', 'sin(x)', true],
+      ['lowLim', 'Lower limit a', '0'],
+      ['highLim', 'Upper limit b', '3.14159265'],
+      ['segs', 'Panels n', '10']
+    ],
+    solve(modeIdx) {
+      const f = compileMath(byId('iExpr').value, 'x');
+      const a = readNum('lowLim'), b = readNum('highLim');
+      let n = Math.round(readNum('segs'));
+      if (n < 1) throw new Error('Number of panels must be at least 1.');
+      if (modeIdx === 1 && n % 2 !== 0) n += 1;
+      const step = (b - a) / n;
+      const rows = [];
+      let weightedSum = 0;
+      for (let i = 0; i <= n; i++) {
+        const xi = a + i * step;
+        const yi = f(xi);
+        const w = modeIdx === 0 ? (i === 0 || i === n ? 1 : 2) : (i === 0 || i === n ? 1 : (i % 2 === 1 ? 4 : 2));
+        weightedSum += w * yi;
+        rows.push([i, fmtNum(xi), fmtNum(yi), w]);
+      }
+      const integral = modeIdx === 0 ? weightedSum * step / 2 : weightedSum * step / 3;
+      return { integral, rows, headers: ['i', 'xi', 'f(xi)', 'weight'], f, a, b, n };
+    },
+    render(res) {
+      const pad = (res.b - res.a) * 0.15 || 1;
+      paintPlot({ fn: res.f, xMin: res.a - pad, xMax: res.b + pad, areaSpan: [res.a, res.b], showZero: true });
+      return [`Integral ≈ ${fmtNum(res.integral)}`, `Computed over ${res.n} panels`];
+    }
+  },
+
+  odes: {
+    label: 'ODE Integrators',
+    algos: ['Euler', 'Heun (RK2)', 'Classical RK4'],
+    schema: () => [
+      ['odeExpr', "Derivative y' = f(x, y)", 'x + y', true],
+      ['xInit', 'Initial x0', '0'],
+      ['yInit', 'Initial y(x0)', '1'],
+      ['xTarget', 'Target xn', '1'],
+      ['stepH', 'Step h', '0.1']
+    ],
+    solve(modeIdx) {
+      const f = compileMath(byId('odeExpr').value, 'x,y');
+      const x0 = readNum('xInit'), y0 = readNum('yInit'), xn = readNum('xTarget'), h = readNum('stepH');
+      if (h <= 0 || xn <= x0) throw new Error('Ensure h > 0 and xn > x0.');
+      const steps = Math.round((xn - x0) / h);
+      if (steps > 20000) throw new Error('Step count exceeds safe limit (20,000).');
+      let x = x0, y = y0;
+      const rows = [[0, fmtNum(x), fmtNum(y)]];
+      const trace = [[x, y]];
+      for (let i = 1; i <= steps; i++) {
+        let slope;
+        if (modeIdx === 0) {
+          slope = f(x, y);
+        } else if (modeIdx === 1) {
+          const k1 = f(x, y);
+          const k2 = f(x + h, y + h * k1);
+          slope = (k1 + k2) / 2;
+        } else {
+          const k1 = f(x, y);
+          const k2 = f(x + h / 2, y + h * k1 / 2);
+          const k3 = f(x + h / 2, y + h * k2 / 2);
+          const k4 = f(x + h, y + h * k3);
+          slope = (k1 + 2 * k2 + 2 * k3 + k4) / 6;
+        }
+        y += h * slope;
+        x = x0 + i * h;
+        rows.push([i, fmtNum(x), fmtNum(y)]);
+        trace.push([x, y]);
+      }
+      return { endY: y, endX: x, rows, headers: ['step', 'x', 'y'], trace };
+    },
+    render(res) {
+      paintPlot({ points: res.trace, markers: [[res.endX, res.endY, 'end']] });
+      return [`y(${fmtNum(res.endX)}) ≈ ${fmtNum(res.endY)}`, `${res.rows.length - 1} steps`];
+    }
+  },
+
+  interp: {
+    label: 'Curve Interpolation',
+    algos: ['Lagrange', 'Newton Divided Diff'],
+    schema: () => [
+      ['dataPts', 'Data pairs (x,y; x,y; ...)', '0,1; 1,3; 2,2; 4,5', true],
+      ['queryX', 'Target x', '3']
+    ],
+    solve(modeIdx) {
+      const pairs = byId('dataPts').value
+        .split(/;|\n/)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(s => s.split(/[ ,]+/).map(Number));
+      if (pairs.length < 2 || pairs.some(p => p.length !== 2 || p.some(v => !Number.isFinite(v)))) {
+        throw new Error('Provide at least 2 valid pairs like: 0,1; 1,3; 2,2');
+      }
+      const xs = pairs.map(p => p[0]);
+      const ys = pairs.map(p => p[1]);
+      const n = pairs.length;
+      const qx = readNum('queryX');
+
+      const lagrangePoly = xVal => xs.reduce((acc, xi, i) => {
+        const basis = xs.reduce((prod, xj, j) => (j === i ? prod : prod * (xVal - xj) / (xi - xj)), 1);
+        return acc + ys[i] * basis;
+      }, 0);
+
+      const diffTable = [ys.slice()];
+      for (let order = 1; order < n; order++) {
+        diffTable.push([]);
+        for (let i = 0; i < n - order; i++) {
+          diffTable[order].push((diffTable[order - 1][i + 1] - diffTable[order - 1][i]) / (xs[i + order] - xs[i]));
+        }
+      }
+
+      const newtonPoly = xVal => {
+        let total = diffTable[0][0];
+        let term = 1;
+        for (let order = 1; order < n; order++) {
+          term *= (xVal - xs[order - 1]);
+          total += diffTable[order][0] * term;
+        }
+        return total;
+      };
+
+      const polyFn = modeIdx === 0 ? lagrangePoly : newtonPoly;
+      const rows = modeIdx === 0
+        ? pairs.map((pt, idx) => [idx, fmtNum(pt[0]), fmtNum(pt[1])])
+        : diffTable.map((colVals, order) => [order, ...colVals.map(fmtNum)]);
+
+      return {
+        val: polyFn(qx),
+        qx,
+        polyFn,
+        pairs,
+        rows,
+        headers: modeIdx === 0 ? ['i', 'x', 'y'] : ['order', 'differences ...'],
+        minX: Math.min(...xs),
+        maxX: Math.max(...xs)
+      };
+    },
+    render(res) {
+      const pad = (res.maxX - res.minX) * 0.1 || 1;
+      paintPlot({
+        fn: res.polyFn,
+        xMin: Math.min(res.minX, res.qx) - pad,
+        xMax: Math.max(res.maxX, res.qx) + pad,
+        markers: [...res.pairs.map(pt => [pt[0], pt[1], '']), [res.qx, res.val, 'P(x)']]
+      });
+      return [`P(${fmtNum(res.qx)}) ≈ ${fmtNum(res.val)}`, `Degree ${res.pairs.length - 1} interpolant across ${res.pairs.length} nodes`];
+    }
+  }
+};
+
+let activeMod = 'roots';
+
+function buildTabs() {
+  const bar = byId('modeBar');
+  bar.innerHTML = '';
+  Object.keys(MODULES).forEach(key => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = MODULES[key].label;
+    btn.className = `mode-btn${key === activeMod ? ' active' : ''}`;
+    btn.onclick = () => {
+      activeMod = key;
+      buildTabs();
+      buildForm();
+      byId('resultCard').hidden = true;
+    };
+    bar.appendChild(btn);
+  });
+}
+
+function buildForm() {
+  const mod = MODULES[activeMod];
+  const algoSelectHtml = `
+    <div class="span-full">
+      <label class="field-lbl" for="algoPick">Method</label>
+      <select class="ctrl" id="algoPick">
+        ${mod.algos.map((name, idx) => `<option value="${idx}">${name}</option>`).join('')}
+      </select>
+    </div>`;
+
+  const syncInputs = () => {
+    const idx = Number(byId('algoPick').value);
+    byId('fieldsHolder').innerHTML = mod.schema(idx)
+      .map(([id, label, defVal, wide]) => `
+        <div class="${wide ? 'span-full' : ''}">
+          <label class="field-lbl" for="${id}">${label}</label>
+          <input class="ctrl" id="${id}" value="${defVal}">
+        </div>`)
+      .join('');
+  };
+
+  byId('dynamicForm').innerHTML = `${algoSelectHtml}<div class="inputs-grid span-full" id="fieldsHolder"></div>`;
+  syncInputs();
+  byId('algoPick').onchange = syncInputs;
+}
+
+byId('computeBtn').onclick = () => {
+  const mod = MODULES[activeMod];
+  const card = byId('resultCard');
+  const head = byId('headline');
+  card.hidden = false;
+  head.className = 'out-head';
+  try {
+    const out = mod.solve(Number(byId('algoPick').value));
+    const [mainTxt, subTxt] = mod.render(out);
+    head.textContent = mainTxt;
+    byId('subline').textContent = subTxt;
+    byId('stepsTable').innerHTML =
+      `<tr>${out.headers.map(h => `<th>${h}</th>`).join('')}</tr>` +
+      out.rows.map(r => `<tr>${r.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('');
+  } catch (err) {
+    head.className = 'out-head out-err';
+    head.textContent = err.message;
+    byId('subline').textContent = '';
+    byId('stepsTable').innerHTML = '';
+    clearCanvas();
+  }
+};
+
+function clearCanvas() {
+  const cv = byId('chartCanvas');
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+}
+
+function paintPlot(spec) {
+  const cv = byId('chartCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  const width = cv.clientWidth;
+  const height = cv.clientHeight;
+  cv.width = width * dpr;
+  cv.height = height * dpr;
+
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const styles = getComputedStyle(document.documentElement);
+  const token = name => styles.getPropertyValue(name).trim();
+
+  let series = spec.points;
+  if (spec.fn) {
+    series = [];
+    for (let i = 0; i <= 400; i++) {
+      const x = spec.xMin + (spec.xMax - spec.xMin) * (i / 400);
+      const y = spec.fn(x);
+      series.push([x, Number.isFinite(y) ? y : NaN]);
+    }
+  }
+
+  const xs = series.map(pt => pt[0]);
+  const ys = series.map(pt => pt[1]).filter(Number.isFinite);
+  let yLo = Math.min(...ys), yHi = Math.max(...ys);
+  (spec.markers || []).forEach(m => { yLo = Math.min(yLo, m[1]); yHi = Math.max(yHi, m[1]); });
+  if (spec.showZero || spec.areaSpan) { yLo = Math.min(yLo, 0); yHi = Math.max(yHi, 0); }
+  if (spec.fn && (yHi - yLo) > 1e3) { yLo = Math.max(yLo, -50); yHi = Math.min(yHi, 50); }
+
+  const vPad = (yHi - yLo || 1) * 0.08;
+  yLo -= vPad;
+  yHi += vPad;
+
+  const left = 50, right = 16, top = 14, bottom = 28;
+  const mapX = x => left + (x - spec.xMin) / ((spec.xMax - spec.xMin) || 1) * (width - left - right);
+  const mapY = y => height - bottom - (y - yLo) / ((yHi - yLo) || 1) * (height - top - bottom);
+
+  ctx.font = '11px system-ui';
+  ctx.fillStyle = token('--muted');
+  ctx.strokeStyle = token('--line');
+  ctx.lineWidth = 1;
+
+  for (let i = 0; i <= 5; i++) {
+    const xv = spec.xMin + (spec.xMax - spec.xMin) * (i / 5);
+    const yv = yLo + (yHi - yLo) * (i / 5);
+    ctx.beginPath();
+    ctx.moveTo(mapX(xv), top);
+    ctx.lineTo(mapX(xv), height - bottom);
+    ctx.moveTo(left, mapY(yv));
+    ctx.lineTo(width - right, mapY(yv));
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillText(Number(xv.toPrecision(3)), mapX(xv), height - 9);
+    ctx.textAlign = 'right';
+    ctx.fillText(Number(yv.toPrecision(3)), left - 6, mapY(yv) + 4);
+  }
+
+  ctx.strokeStyle = token('--muted');
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  if (yLo < 0 && yHi > 0) { ctx.moveTo(left, mapY(0)); ctx.lineTo(width - right, mapY(0)); }
+  if (spec.xMin < 0 && spec.xMax > 0) { ctx.moveTo(mapX(0), top); ctx.lineTo(mapX(0), height - bottom); }
+  ctx.stroke();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left, top, width - left - right, height - top - bottom);
+  ctx.clip();
+
+  if (spec.areaSpan && spec.fn) {
+    ctx.fillStyle = token('--brand');
+    ctx.globalAlpha = 0.22;
+    ctx.beginPath();
+    ctx.moveTo(mapX(spec.areaSpan[0]), mapY(0));
+    for (let i = 0; i <= 200; i++) {
+      const sx = spec.areaSpan[0] + (spec.areaSpan[1] - spec.areaSpan[0]) * (i / 200);
+      ctx.lineTo(mapX(sx), mapY(spec.fn(sx)));
+    }
+    ctx.lineTo(mapX(spec.areaSpan[1]), mapY(0));
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.strokeStyle = token('--brand');
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  let activeStroke = false;
+  series.forEach(pt => {
+    if (!Number.isFinite(pt[1])) { activeStroke = false; return; }
+    if (activeStroke) ctx.lineTo(mapX(pt[0]), mapY(pt[1]));
+    else ctx.moveTo(mapX(pt[0]), mapY(pt[1]));
+    activeStroke = true;
+  });
+  ctx.stroke();
+  ctx.restore();
+
+  (spec.markers || []).forEach(m => {
+    ctx.fillStyle = token('--accent');
+    ctx.beginPath();
+    ctx.arc(mapX(m[0]), mapY(m[1]), 5, 0, Math.PI * 2);
+    ctx.fill();
+    if (m[2]) {
+      ctx.fillStyle = token('--ink');
+      ctx.font = 'bold 12px system-ui';
+      ctx.textAlign = 'left';
+      ctx.fillText(`${m[2]} (${fmtNum(m[0])}, ${fmtNum(m[1])})`, Math.min(mapX(m[0]) + 8, width - 155), mapY(m[1]) - 9);
+    }
+  });
+}
+
+byId('themeToggle').onclick = () => {
+  const root = document.documentElement;
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  if (!byId('resultCard').hidden && byId('headline').className === 'out-head') {
+    byId('computeBtn').click();
+  }
+};
+
+addEventListener('resize', () => {
+  if (!byId('resultCard').hidden && byId('headline').className === 'out-head') {
+    byId('computeBtn').click();
+  }
+});
+
+buildTabs();
+buildForm();
+</script>
+</body>
+</html>
